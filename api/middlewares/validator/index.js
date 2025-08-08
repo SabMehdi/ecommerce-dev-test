@@ -299,3 +299,54 @@ exports.validateProduct = async (req, res, next) => {
     }
     next()
 }
+
+exports.validateTestProduct = (req, res, next) => {
+    // Validate required fields
+    req.check("title", "Product title is required").notEmpty();
+    req.check("title", "Product title must be between 1 and 100 characters")
+        .isLength({ min: 1, max: 100 });
+    
+    req.check("description", "Product description is required").notEmpty();
+    req.check("description", "Product description must be between 10 and 1000 characters")
+        .isLength({ min: 10, max: 1000 });
+    
+    req.check("price", "Product price is required").notEmpty();
+    req.check("price", "Price must be a valid number")
+        .isNumeric()
+        .withMessage("Price must be a valid number");
+    req.check("price", "Price must be greater than 0")
+        .isFloat({ min: 0.01 })
+        .withMessage("Price must be greater than 0");
+    
+    req.check("imageUrl", "Product image URL is required").notEmpty();
+    req.check("imageUrl", "Invalid image URL format")
+        .matches(/^https?:\/\/.+\.(jpg|jpeg|png|gif|webp)$/i)
+        .withMessage("Image URL must be a valid image URL (jpg, jpeg, png, gif, webp)");
+    
+    req.check("category", "Category is required").notEmpty();
+    req.check("category", "Category must be between 2 and 50 characters")
+        .isLength({ min: 2, max: 50 });
+    
+    // Check for errors
+    const errors = req.validationErrors();
+    if (errors) {
+        const firstError = errors.map(error => error.msg)[0];
+        return res.status(400).json({ 
+            success: false,
+            error: firstError 
+        });
+    }
+    
+    // Sanitize the data
+    req.body.title = req.body.title.trim();
+    req.body.description = req.body.description.trim();
+    req.body.price = parseFloat(req.body.price).toFixed(2);
+    req.body.imageUrl = req.body.imageUrl.trim();
+    if (req.body.category) {
+        req.body.category = req.body.category.trim();
+    } else {
+        req.body.category = 'General';
+    }
+    
+    next();
+};

@@ -1,10 +1,17 @@
 const express = require('express');
-const { getAllProducts, getProductDetails, updateProduct, deleteProduct, getProductReviews, deleteReview, createProductReview, createProduct, getAdminProducts, getProducts } = require('../controllers/productController');
+const { getAllProducts, getProductDetails, updateProduct, deleteProduct, getProductReviews, deleteReview, createProductReview, createProduct, getAdminProducts, getProducts, getTestProducts, getTestProductById, getTestProductsByCategory, createTestProduct } = require('../controllers/productController');
 const { isAuthenticatedUser, authorizeRoles } = require('../middlewares/user_actions/auth');
-const { validateProduct } = require("../middlewares/validator")
+const { validateProduct, validateTestProduct } = require("../middlewares/validator")
 
 const router = express.Router();
 
+// Test API Routes
+router.route('/test/products').get(getTestProducts);
+router.route('/test/products').get(getTestProductsByCategory);
+router.route('/test/products/:id').get(getTestProductById);
+router.route('/test/products').post(validateTestProduct, createTestProduct);
+
+// Existing routes
 router.route('/products').get(getAllProducts);
 router.route('/products/all').get(getProducts);
 

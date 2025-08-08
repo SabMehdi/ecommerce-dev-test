@@ -3,6 +3,114 @@ const asyncErrorHandler = require('../middlewares/helpers/asyncErrorHandler');
 const SearchFeatures = require('../utils/searchFeatures');
 const ErrorHandler = require('../utils/errorHandler');
 const cloudinary = require('cloudinary');
+const fs = require('fs');
+const path = require('path');
+
+
+const testDataPath = path.join(__dirname, '../data/products.json');
+
+
+const readTestData = () => {
+    try {
+        const data = fs.readFileSync(testDataPath, 'utf8');
+        return JSON.parse(data);
+    } catch (error) {
+        console.error('Error reading test data:', error);
+        return [];
+    }
+};
+
+
+const writeTestData = (data) => {
+    try {
+        fs.writeFileSync(testDataPath, JSON.stringify(data, null, 2));
+        return true;
+    } catch (error) {
+        console.error('Error writing test data:', error);
+        return false;
+    }
+};
+
+// Test API: Get All Products
+exports.getTestProducts = asyncErrorHandler(async (req, res, next) => {
+    const products = readTestData();
+    
+    res.status(200).json({
+        success: true,
+        count: products.length,
+        products
+    });
+});
+
+// Test API: Get Single Product by ID
+exports.getTestProductById = asyncErrorHandler(async (req, res, next) => {
+    const products = readTestData();
+    const product = products.find(p => p.id === req.params.id);
+    
+    if (!product) {
+        return next(new ErrorHandler("Product Not Found", 404));
+    }
+    
+    res.status(200).json({
+        success: true,
+        product
+    });
+});
+
+// Test API: Filter Products by Category
+exports.getTestProductsByCategory = asyncErrorHandler(async (req, res, next) => {
+    const products = readTestData();
+    const { category } = req.query;
+    
+    if (!category) {
+        return res.status(200).json({
+            success: true,
+            count: products.length,
+            products
+        });
+    }
+    
+    const filteredProducts = products.filter(product => 
+        product.category && product.category.toLowerCase() === category.toLowerCase()
+    );
+    
+    res.status(200).json({
+        success: true,
+        count: filteredProducts.length,
+        category,
+        products: filteredProducts
+    });
+});
+
+// Test API: Create New Product
+exports.createTestProduct = asyncErrorHandler(async (req, res, next) => {
+    const { title, description, price, imageUrl, category } = req.body;
+    
+    const products = readTestData();
+    
+    const newId = Date.now().toString();
+    
+    const newProduct = {
+        id: newId,
+        title,
+        description,
+        price: price.toString(),
+        imageUrl,
+        category: category
+    };
+    
+    products.push(newProduct);
+    
+    if (writeTestData(products)) {
+        res.status(201).json({
+            success: true,
+            message: "Product created successfully",
+            product: newProduct
+        });
+    } else {
+        return next(new ErrorHandler("Error creating product", 500));
+    }
+});
 
 // Get All Products
 exports.getAllProducts = asyncErrorHandler(async (req, res, next) => {
@@ -231,8 +339,10 @@ exports.createProductReview = asyncErrorHandler(async (req, res, next) => {
     if (isReviewed) {
 
         product.reviews.forEach((rev) => { 
-            if (rev.user.toString() === req.user._id.toString())
-                (rev.rating = rating, rev.comment = comment);
+            if (rev.user.toString() === req.user._id.toString()) {
+                rev.rating = rating;
+                rev.comment = comment;
+            }
         });
     } else {
         product.reviews.push(review);
